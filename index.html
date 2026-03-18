@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Economist · Reader Poll</title>
+
+<!--
+  ============================================================
+  THE ECONOMIST POLL — Moodle Embed Page
+  ============================================================
+  SETUP:
+  1. Deploy Code.gs as a Google Apps Script Web App (see guide).
+  2. Paste the Web App URL into APPS_SCRIPT_URL below.
+  3. Host this file somewhere public (Google Sites, GitHub Pages,
+     your Moodle server, etc.).
+  4. In Moodle, use an iFrame or Page resource to embed the URL.
+  ============================================================
+-->
+
+<style>
+  /* ---- RESET ---- */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ---- TOKENS ---- */
+  :root {
+    --red:      #E3120B;
+    --red-dark: #b50e08;
+    --black:    #111111;
+    --mid:      #555555;
+    --light:    #f4f4f2;
+    --border:   #d8d8d4;
+    --white:    #ffffff;
+    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-sans:  'Barlow', Arial, sans-serif;
+  }
+
+  /* ---- PAGE ---- */
+  body {
+    font-family: var(--font-sans);
+    background: var(--white);
+    color: var(--black);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 0 40px;
+  }
+
+  .poll-card {
+    width: 100%;
+    max-width: 640px;
+    padding: 0 24px;
+  }
+
+  /* ---- HEADER ---- */
+  .eco-header {
+    background: var(--red);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 0;
+  }
+  .eco-logo {
+    color: var(--white);
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .eco-badge {
+    background: var(--white);
+    color: var(--red);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+  }
+  .eco-rule { height: 3px; background: var(--red); margin-bottom: 24px; }
+
+  /* ---- QUESTION ---- */
+  .eco-kicker {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-bottom: 8px;
+  }
+  .eco-question {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--black);
+    margin-bottom: 6px;
+  }
+  .eco-subtext {
+    font-size: 13px;
+    color: var(--mid);
+    margin-bottom: 24px;
+  }
+
+  /* ---- OPTIONS ---- */
+  .eco-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+
+  .eco-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 16px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.12s;
+    background: var(--white);
+    user-select: none;
+  }
+  .eco-option:hover { border-color: var(--red); }
+  .eco-option.selected { border-color: var(--red); background: #fff5f5; }
+  .eco-option.disabled { pointer-events: none; opacity: 0.55; }
+
+  .eco-radio {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid #aaa;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s;
+  }
+  .eco-option.selected .eco-radio { border-color: var(--red); }
+  .eco-radio-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--red);
+    display: none;
+  }
+  .eco-option.selected .eco-radio-dot { display: block; }
+  .eco-option-label { font-size: 15px; color: var(--black); line-height: 1.4; }
+
+  /* ---- SUBMIT ---- */
+  .eco-submit {
+    background: var(--red);
+    color: var(--white);
+    border: none;
+    padding: 12px 32px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-bottom: 32px;
+    transition: background 0.15s;
+  }
+  .eco-submit:hover:not(:disabled) { background: var(--red-dark); }
+  .eco-submit:disabled { background: #aaa; cursor: default; }
+
+  /* ---- RESULTS ---- */
+  .eco-results { display: none; }
+  .eco-results.visible { display: block; }
+
+  .eco-results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .eco-results-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+  }
+  .eco-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+  .eco-live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+  .eco-bar-row { margin-bottom: 16px; }
+  .eco-bar-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 5px;
+  }
+  .eco-bar-name { font-size: 14px; color: var(--black); }
+  .eco-my-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--red);
+    margin-left: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .eco-bar-pct { font-size: 14px; font-weight: 700; }
+  .eco-bar-row.winner .eco-bar-pct { color: var(--black); }
+  .eco-bar-row:not(.winner) .eco-bar-pct { color: var(--red); }
+
+  .eco-bar-track {
+    height: 30px;
+    background: var(--light);
+    position: relative;
+    overflow: hidden;
+  }
+  .eco-bar-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    background: var(--red);
+  }
+  .eco-bar-row.winner .eco-bar-fill { background: var(--black); }
+  .eco-bar-row.my-vote .eco-bar-track {
+    outline: 2px solid var(--red);
+    outline-offset: -1px;
+  }
+
+  .eco-total {
+    font-size: 13px;
+    color: var(--mid);
+    padding-top: 14px;
+    margin-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .eco-footnote {
+    font-size: 11px;
+    color: var(--mid);
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  /* ---- STATUS / ERROR ---- */
+  .eco-status {
+    font-size: 13px;
+    color: var(--mid);
+    padding: 8px 0;
+    min-height: 24px;
+  }
+  .eco-status.error { color: var(--red); font-weight: 600; }
+
+  /* ---- GOOGLE FONTS ---- */
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet" />
+
+</head>
+<body>
+<div class="poll-card">
+
+  <!-- HEADER -->
+  <div class="eco-header">
+    <div class="eco-logo">The Economist</div>
+    <div class="eco-badge">Reader Poll</div>
+  </div>
+  <div class="eco-rule"></div>
+
+  <!-- VOTE PANEL -->
+  <div id="vote-panel">
+    <div class="eco-kicker">Media literacy · Academic sources</div>
+    <div class="eco-question">Would you cite The Economist as a source in academic work?</div>
+    <div class="eco-subtext">Select one option below. Results appear after you vote.</div>
+
+    <div class="eco-options" id="options-list">
+      <!-- injected by JS -->
+    </div>
+
+    <button class="eco-submit" id="submit-btn" disabled onclick="submitVote()">Submit vote</button>
+    <div class="eco-status" id="status"></div>
+  </div>
+
+  <!-- RESULTS PANEL (hidden until vote submitted) -->
+  <div class="eco-results" id="results-panel">
+    <div class="eco-results-header">
+      <span class="eco-results-label">Live results</span>
+      <span class="eco-live"><span class="eco-live-dot"></span> Updating every 5s</span>
+    </div>
+    <div id="bars-container"></div>
+    <div class="eco-total" id="total-line"></div>
+    <div class="eco-footnote">Results reflect all responses submitted via this poll. Powered by Google Sheets + Apps Script.</div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+//  CONFIGURATION — replace with your deployed Apps Script URL
+// ============================================================
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxlQtz7hhtfmTFvWGslacK_jNid9l-fW-15rpL1ERaG4ka7IW0oPH0_XWTnWXwmWHersw/exec";
+
+const OPTIONS = [
+  "Yes — credible, peer-reviewed source",
+  "Yes — with editorial caveats",
+  "No — primary sources preferred",
+  "Depends on discipline & context"
+];
+
+// ---- STATE -------------------------------------------------
+let selectedIndex = -1;
+let myVoteIndex   = -1;
+let hasVoted      = false;
+let pollInterval  = null;
+
+// ---- BUILD OPTIONS -----------------------------------------
+(function buildOptions() {
+  const container = document.getElementById("options-list");
+  OPTIONS.forEach(function(label, i) {
+    const div = document.createElement("div");
+    div.className = "eco-option";
+    div.dataset.idx = i;
+    div.innerHTML =
+      '<div class="eco-radio"><div class="eco-radio-dot"></div></div>' +
+      '<div class="eco-option-label">' + label + '</div>';
+    div.addEventListener("click", function() { selectOption(i); });
+    container.appendChild(div);
+  });
+})();
+
+// ---- INTERACTION -------------------------------------------
+function selectOption(i) {
+  if (hasVoted) return;
+  selectedIndex = i;
+  document.querySelectorAll(".eco-option").forEach(function(el, idx) {
+    el.classList.toggle("selected", idx === i);
+  });
+  document.getElementById("submit-btn").disabled = false;
+}
+
+function setStatus(msg, isError) {
+  var el = document.getElementById("status");
+  el.textContent = msg;
+  el.className = "eco-status" + (isError ? " error" : "");
+}
+
+// ---- SUBMIT ------------------------------------------------
+function submitVote() {
+  if (selectedIndex < 0 || hasVoted) return;
+  hasVoted    = true;
+  myVoteIndex = selectedIndex;
+
+  document.getElementById("submit-btn").disabled = true;
+  document.querySelectorAll(".eco-option").forEach(function(el) {
+    el.classList.add("disabled");
+  });
+  setStatus("Submitting…");
+
+  fetch(APPS_SCRIPT_URL + "?vote=" + selectedIndex)
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (!data.success) throw new Error(data.error || "Unknown error");
+    setStatus("");
+    showResultsPanel(data.counts);
+    startPolling();
+  })
+  .catch(function(err) {
+    setStatus("Could not submit vote — please try again. (" + err.message + ")", true);
+    hasVoted = false;
+    document.getElementById("submit-btn").disabled = false;
+    document.querySelectorAll(".eco-option").forEach(function(el) {
+      el.classList.remove("disabled");
+    });
+  });
+}
+
+// ---- RESULTS DISPLAY ---------------------------------------
+function showResultsPanel(counts) {
+  document.getElementById("vote-panel").style.display = "none";
+  document.getElementById("results-panel").classList.add("visible");
+  renderBars(counts);
+}
+
+function renderBars(counts) {
+  var total   = counts.reduce(function(a,b){ return a+b; }, 0);
+  var winner  = counts.indexOf(Math.max.apply(null, counts));
+  var container = document.getElementById("bars-container");
+  container.innerHTML = "";
+
+  counts.forEach(function(v, i) {
+    var pct    = total > 0 ? Math.round((v / total) * 100) : 0;
+    var isWin  = (i === winner);
+    var isMine = (i === myVoteIndex);
+
+    var row = document.createElement("div");
+    row.className = "eco-bar-row" +
+                    (isWin  ? " winner"  : "") +
+                    (isMine ? " my-vote" : "");
+
+    row.innerHTML =
+      '<div class="eco-bar-meta">' +
+        '<div class="eco-bar-name">' + OPTIONS[i] +
+          (isMine ? '<span class="eco-my-tag">your vote</span>' : '') +
+        '</div>' +
+        '<div class="eco-bar-pct">' + pct + '%</div>' +
+      '</div>' +
+      '<div class="eco-bar-track">' +
+        '<div class="eco-bar-fill" id="bar-fill-' + i + '"></div>' +
+      '</div>';
+
+    container.appendChild(row);
+
+    // animate bar width after paint
+    setTimeout(function() {
+      var fill = document.getElementById("bar-fill-" + i);
+      if (fill) fill.style.width = pct + "%";
+    }, 50);
+  });
+
+  document.getElementById("total-line").textContent =
+    total.toLocaleString() + " vote" + (total !== 1 ? "s" : "") + " cast";
+}
+
+// ---- LIVE POLLING ------------------------------------------
+function startPolling() {
+  pollInterval = setInterval(fetchResults, 5000);
+}
+
+function fetchResults() {
+  fetch(APPS_SCRIPT_URL)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.success) renderBars(data.counts);
+    })
+    .catch(function() { /* silent fail — try again next interval */ });
+}
+</script>
+
+</body>
+</html>
